@@ -2,7 +2,7 @@
 
 > Step-by-step requirements for an iOS app embedding `KoinFingerprint` to
 > receive real `Bool` values (instead of `null`) in
-> `mobileApplication.integrity.isDoNotDisturbEnabled`.
+> `mobile.integrity.isDoNotDisturbEnabled`.
 
 ---
 
@@ -36,7 +36,7 @@ Verified against:
 
 The SDK never crashes, never displays an OS prompt on its own, and always
 emits a valid payload. Hosts that skip the steps below simply receive `null`
-for this field. No degradation of other `integrity.*` keys.
+for this field. No degradation of other `mobile.integrity.*` keys.
 
 ---
 
@@ -141,9 +141,7 @@ of the root SwiftUI view, or `applicationDidFinishLaunching` in UIKit):
 ```swift
 import Intents
 
-if #available(iOS 15.0, *) {
-    INFocusStatusCenter.default.requestAuthorization { _ in }
-}
+INFocusStatusCenter.default.requestAuthorization { _ in }
 ```
 
 > The SDK itself **never** calls `requestAuthorization` — it only reads the
@@ -159,7 +157,7 @@ After all 6 steps:
 2. Accept the OS prompt for "Allow Focus Status access"
 3. Activate a Focus mode (Work, DND, Sleep, etc.) from Control Center
 4. Trigger a `KoinFingerprinter.profile()` call
-5. Check the payload — `mobileApplication.integrity.isDoNotDisturbEnabled` should now be `true`
+5. Check the payload — `mobile.integrity.isDoNotDisturbEnabled` should now be `true`
 6. Disable the Focus mode and trigger another profile — should be `false`
 
 ---

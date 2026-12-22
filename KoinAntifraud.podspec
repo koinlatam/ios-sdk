@@ -1,6 +1,6 @@
 Pod::Spec.new do |spec|
   spec.name         = 'KoinAntifraud'
-  spec.version      = '1.9.0'
+  spec.version      = '2.0.0'
   spec.summary      = 'Koin iOS SDK for Mobile Fingerprinting.'
   spec.description  = <<-DESC 
   Koin iOS SDK provides a simple API to compute a unique device fingerprint to use it along with Koin Payments or Antifraud services. 
@@ -11,7 +11,7 @@ Pod::Spec.new do |spec|
   spec.social_media_url   = 'https://github.com/koinlatam'
   spec.platform     = :ios
   spec.swift_version = '5.5'
-  spec.ios.deployment_target  = '14.0'
+  spec.ios.deployment_target  = '15.0'
   spec.source       = { :git => 'https://github.com/koinlatam/ios-sdk.git', :tag => "#{spec.version}" }
   spec.vendored_frameworks = 'KoinFingerprint.xcframework'
 end

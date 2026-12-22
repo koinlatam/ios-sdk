@@ -44,9 +44,9 @@ KoinFingerprinter.profile(sessionId: "YOUR_UNIQUE_SESSION_ID", timeoutInSeconds:
 
 #### Behavior
 
-- **Session reuse:** `profile()` reuses the same `sessionId` for about 20 hours,
+- **Session reuse:** `profile()` reuses the same `sessionId` for 2 hours,
   then creates a new one. A custom `sessionId` replaces the stored one and starts
-  a new 20-hour window.
+  a new 2-hour window.
 - **One upload per call:** every `profile` call collects and sends a new payload,
   even when the `sessionId` is reused.
 - **Fire-and-forget:** there is no completion callback. Network failures are
@@ -54,12 +54,15 @@ KoinFingerprinter.profile(sessionId: "YOUR_UNIQUE_SESSION_ID", timeoutInSeconds:
 - **Timeout:** the default and minimum is `KoinFingerprinter.MIN_TIMEOUT`
   (1 second). A lower value is raised to 1 second.
 - **Not registered:** calling `profile` before `register` sends nothing.
+- **Blank `sessionId`:** a custom `sessionId` that is empty or whitespace-only
+  replaces the stored one but sends nothing. The next `profile()` creates a new
+  `sessionId`. The value is not trimmed.
 
 A custom `sessionId` must be unique. We strongly suggest letting the SDK
 generate it.
 
 ### Third-party keyboard signal (optional)
-To make `integrity.thirdPartyKeyboardDetected` precise, forward the host's
+To make `mobile.integrity.isThirdPartyKeyboardDetected` precise, forward the host's
 extension-point callback. The SDK always allows the extension and only records
 it:
 
