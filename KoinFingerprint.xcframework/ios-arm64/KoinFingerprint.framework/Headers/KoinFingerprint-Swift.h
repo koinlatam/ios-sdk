@@ -336,7 +336,7 @@ SWIFT_CLASS_PROPERTY(@property (nonatomic, class, readonly) double minTimeout;)
 ///
 /// \param url non-blank endpoint URL (use <code>defaultURL</code> if unsure)
 ///
-/// \param geoLocationEnabled master switch for geo collection (<code>location.enabled</code>)
+/// \param geoLocationEnabled master switch for geo collection (<code>FraudConfig.location.enabled</code>)
 ///
 /// \param timeout harvest timeout in seconds (clamped to >= <code>minTimeout</code>); stored for subsequent <code>profile()</code>
 ///
