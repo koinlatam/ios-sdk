@@ -293,9 +293,10 @@ UX, and the next `profile()` reflects it.
 #### `mobile.permissions`
 
 Since 2.0.0 the authorization status is reported only in `mobile.permissions`, read
-without prompting. It is always sent, with exactly these eleven keys, each
-`"GRANTED"` or `"NOT_GRANTED"`. It has no `FraudConfig` flag: disabling a section does
-not remove its key.
+without prompting. It is sent with exactly these eleven keys, each `"GRANTED"` or
+`"NOT_GRANTED"`. It has no `FraudConfig` flag: disabling a section does not remove its
+key. Like any other section, `mobile.permissions` is `null` only when its collection
+fails or times out.
 
 | Key | Value |
 |---|---|
@@ -495,7 +496,7 @@ occur.
 
 | Symptom | Likely cause |
 |---|---|
-| SPM fails to resolve the package | A version earlier than 1.9.0 is selected. Use `2.0.0` or later. |
+| SPM fails to resolve the package | A version earlier than 1.9.0 is selected. SPM needs 1.9.0 or later; the current version is `2.0.0`. |
 | SPM keeps resolving a 1.x version | The rule is **Up to Next Major** from `1.9.0`, which excludes 2.0.0. Start the rule at `2.0.0`. |
 | `pod install` or the build fails with a minimum deployment target error | The app targets iOS 14. 2.0.0 requires iOS 15.0. |
 | `FraudConfig` code stops compiling after upgrading | Flags were renamed or removed in 2.0.0. See [Migrating from 1.9.0](#migrating-from-190). |

@@ -77,9 +77,10 @@ Consumers of the payload must migrate to the 2.0 names before upgrading:
 
 ### Added
 
-- **`mobile.permissions`**: always sent, with eleven keys (`accounts`, `application`,
-  `behavioral`, `calendar`, `connectivity`, `hardware`, `integrity`, `location`,
-  `media`, `screen`, `sensors`), each `"GRANTED"` or `"NOT_GRANTED"`. The eight
+- **`mobile.permissions`**: sent even when sections are disabled, with eleven keys
+  (`accounts`, `application`, `behavioral`, `calendar`, `connectivity`, `hardware`,
+  `integrity`, `location`, `media`, `screen`, `sensors`), each `"GRANTED"` or
+  `"NOT_GRANTED"`. The eight
   categories that no user permission gates on iOS are always `GRANTED`; `calendar`
   follows the events authorization, `media` the photo library authorization
   (`.limited` is `GRANTED`) and `location` the app's location authorization. A missing
