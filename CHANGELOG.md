@@ -102,6 +102,12 @@ Consumers of the payload must migrate to the 2.0 names before upgrading:
 
 ### Notes
 
+- **CocoaPods:** CocoaPods trunk stopped accepting new versions on December 2, 2026,
+  so 2.0.0 is not on trunk. Install it from this repository with
+  `pod 'KoinAntifraud', :git => 'https://github.com/koinlatam/ios-sdk.git', :tag => '2.0.0'`
+  (see the [README](README.md#cocoapods)). SPM is unaffected.
+- **Xcode 26 or later.** The framework is built with Xcode 26 and tested on Xcode 26.2
+  and 27; earlier Xcode versions are not supported.
 - **Xcode 27 and CocoaPods:** with the iOS 15.0 minimum, the `post_install` snippet
   that 1.9.0 required in the `Podfile` is no longer needed and can be removed.
 - On iOS 15 and later the payload values do not change because of the new minimum.

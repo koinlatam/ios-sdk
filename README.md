@@ -1,7 +1,9 @@
 # ios-sdk
 Koin's iOS SDK for Mobile Fingerprinting
 
-> **Migrating from `KoinFingerprint`?** Update the pod name in your Podfile to `pod 'KoinAntifraud'`. Your existing Swift code keeps working as is.
+> **Migrating from the `KoinFingerprint` pod?** Replace it with the `KoinAntifraud` line
+> from [CocoaPods](#cocoapods). The Swift module is still `KoinFingerprint`, so your
+> `import KoinFingerprint` does not change.
 
 See the [CHANGELOG](CHANGELOG.md) for what changed in each version. **2.0.0 changes
 the payload contract** (`schemaVersion` 2.0, with keys moved and renamed) **and the
@@ -10,22 +12,32 @@ public API** (renamed `FraudConfig` flags, iOS 15.0 minimum); read it before upg
 ## Requirements
 
 - iOS 15.0 or later.
-- Swift 5.5 or later. Swift Package Manager needs Swift tools 5.9 (Xcode 15 or later).
-- App Store uploads require Xcode 26 or later (Apple rule).
+- Xcode 26 or later. The framework is built with Xcode 26 and tested on Xcode 26.2 and
+  27; earlier Xcode versions are not supported. App Store uploads also require Xcode 26
+  (Apple rule).
 
-> **Upgrading from 1.9.0 with CocoaPods?** The `post_install` snippet that forced
-> `IPHONEOS_DEPLOYMENT_TARGET = 15.0` on Xcode 27 is no longer needed and can be
-> removed from your `Podfile`.
+> **Upgrading from 1.9.0 with CocoaPods?** 2.0.0 is not on CocoaPods trunk: replace
+> `pod 'KoinAntifraud'` with the `:git` / `:tag` line from [CocoaPods](#cocoapods). The
+> `post_install` snippet that forced `IPHONEOS_DEPLOYMENT_TARGET = 15.0` on Xcode 27 is
+> no longer needed and can be removed from your `Podfile`.
 
 ## Installation
 
 ### CocoaPods
-KoinAntifraud is available through [CocoaPods](https://cocoapods.org/pods/KoinAntifraud). To install it, simply add the following line to your Podfile:
+
+CocoaPods trunk [stopped accepting new versions](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)
+on December 2, 2026, so 2.0.0 and later are not on trunk. Install them from this
+repository by adding the following line to your Podfile:
+
 ```ruby
-    pod 'KoinAntifraud'
+pod 'KoinAntifraud', :git => 'https://github.com/koinlatam/ios-sdk.git', :tag => '2.0.0'
 ```
-Latest versions can be found [here](https://github.com/koinlatam/ios-sdk/releases).
-Note: If you want to learn more about CocoaPods for dependency management, check out their [Using CocoaPods](https://guides.cocoapods.org/using/using-cocoapods.html) guide.
+
+To upgrade, change the `:tag` to the new version. Versions are listed on the
+[releases page](https://github.com/koinlatam/ios-sdk/releases). Versions up to 1.9.0
+are still on trunk (`pod 'KoinAntifraud', '~> 1.9'`).
+If you want to learn more about CocoaPods for dependency management, check out their
+[Using CocoaPods](https://guides.cocoapods.org/using/using-cocoapods.html) guide.
 
 ### Swift Package Manager
 
@@ -55,8 +67,7 @@ Equivalent `Package.swift` dependency:
 ```
 
 ### Manually
-- Get the latest release from [here](https://github.com/koinlatam/ios-sdk/releases).
-- Open the folder location of downloaded `KoinFingerprint-xcframework.zip` and unzip it.
+- Download `KoinFingerprint-xcframework.zip` from the [releases page](https://github.com/koinlatam/ios-sdk/releases) and unzip it.
 - Drag the `KoinFingerprint.xcframework` into the Project Navigator of your Xcode project.
 - When prompted with the options for adding files:
   Make sure that `Copy items if needed` is checked, as well as the target you want to add the library to.
@@ -498,6 +509,7 @@ occur.
 |---|---|
 | SPM fails to resolve the package | A version earlier than 1.9.0 is selected. SPM needs 1.9.0 or later; the current version is `2.0.0`. |
 | SPM keeps resolving a 1.x version | The rule is **Up to Next Major** from `1.9.0`, which excludes 2.0.0. Start the rule at `2.0.0`. |
+| `pod install` fails with *None of your spec sources contain a spec satisfying the dependency: `KoinAntifraud (~> 2.0)`* | 2.0.0 is not on CocoaPods trunk. Use the `:git` / `:tag` line from [CocoaPods](#cocoapods). |
 | `pod install` or the build fails with a minimum deployment target error | The app targets iOS 14. 2.0.0 requires iOS 15.0. |
 | `FraudConfig` code stops compiling after upgrading | Flags were renamed or removed in 2.0.0. See [Migrating from 1.9.0](#migrating-from-190). |
 | App crashes at launch with *Library not loaded: KoinFingerprint* (manual install) | The framework is not set to *Embed & Sign*. |
