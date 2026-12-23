@@ -3,32 +3,19 @@ Koin's iOS SDK for Mobile Fingerprinting
 
 > **Migrating from `KoinFingerprint`?** Update the pod name in your Podfile to `pod 'KoinAntifraud'`. Your existing Swift code keeps working as is.
 
-See the [CHANGELOG](CHANGELOG.md) for what changed in each version. **1.9.0 changes
-the payload contract** (some fields now emit `null`, `extraData.locationServices` was
-removed); read it before upgrading.
+See the [CHANGELOG](CHANGELOG.md) for what changed in each version. **2.0.0 changes
+the payload contract** (`schemaVersion` 2.0, with keys moved and renamed) **and the
+public API** (renamed `FraudConfig` flags, iOS 15.0 minimum); read it before upgrading.
 
 ## Requirements
 
-- iOS 14.0 or later.
+- iOS 15.0 or later.
 - Swift 5.5 or later. Swift Package Manager needs Swift tools 5.9 (Xcode 15 or later).
 - App Store uploads require Xcode 26 or later (Apple rule).
 
-> **Xcode 27 and CocoaPods.** Xcode 27 only accepts deployment targets from iOS 15.0,
-> while `KoinAntifraud` still declares iOS 14.0, so the generated `KoinAntifraud` pod
-> target fails to build. Until the minimum is raised in a future release, add this to
-> your `Podfile`:
->
-> ```ruby
-> post_install do |installer|
->   installer.pods_project.targets.each do |target|
->     target.build_configurations.each do |config|
->       config.build_settings['IPHONEOS_DEPLOYMENT_TARGET'] = '15.0'
->     end
->   end
-> end
-> ```
->
-> Swift Package Manager and manual integration are not affected.
+> **Upgrading from 1.9.0 with CocoaPods?** The `post_install` snippet that forced
+> `IPHONEOS_DEPLOYMENT_TARGET = 15.0` on Xcode 27 is no longer needed and can be
+> removed from your `Podfile`.
 
 ## Installation
 
@@ -46,7 +33,7 @@ Available from **1.9.0**.
 
 1. In Xcode, choose **File → Add Package Dependencies…**.
 2. Enter the package Git URL: `https://github.com/koinlatam/ios-sdk`.
-3. Choose **Exact Version** `1.9.0` (or **Up to Next Major** from `1.9.0`).
+3. Choose **Exact Version** `2.0.0` (or **Up to Next Major** from `2.0.0`).
 4. Add the `KoinFingerprint` library product to your target.
 5. Import the module:
 
@@ -56,13 +43,15 @@ import KoinFingerprint
 
 The Swift module and SPM product are `KoinFingerprint`. The CocoaPods pod name remains `KoinAntifraud`.
 
-Tags earlier than 1.9.0 have neither a package manifest nor a GitHub Release with
-`KoinFingerprint-xcframework.zip`, so they do not resolve through SPM.
+2.0.0 is a new major version, so an **Up to Next Major** rule starting at `1.9.0` does
+not pick it up: change the rule to start at `2.0.0`. Tags earlier than 1.9.0 have
+neither a package manifest nor a GitHub Release with `KoinFingerprint-xcframework.zip`,
+so they do not resolve through SPM.
 
 Equivalent `Package.swift` dependency:
 
 ```swift
-.package(url: "https://github.com/koinlatam/ios-sdk.git", exact: "1.9.0")
+.package(url: "https://github.com/koinlatam/ios-sdk.git", exact: "2.0.0")
 ```
 
 ### Manually
@@ -102,9 +91,11 @@ The `sessionId` returned needs to be provided by the backend when using
 Koin's Gateway or Fraud Prevention services. Custom sessionId and timeout
 can be provided when profiling, [learn more here.](docs/methods.md)
 
-- `profile()` reuses the same `sessionId` for about 20 hours, then creates a new one.
+- `profile()` reuses the same `sessionId` for 2 hours, then creates a new one.
 - Every call collects and sends a new payload in the background. There is no
   completion callback; failed uploads are retried up to 3 times.
+- A custom `sessionId` that is empty or whitespace-only sends nothing; the next
+  `profile()` creates a new `sessionId`.
 - The device position is read at `register()`. If the user grants location access
   later, the position appears from the next app launch on.
 
@@ -165,39 +156,116 @@ come from runtime values, feature flags, etc.):
 var config = FraudConfig()
 config.behavioral.enabled = false
 config.connectivity.wifiSsid = false
-config.connectivity.wifiBssid = false
+config.connectivity.networkType = false
+config.integrity.isThirdPartyKeyboardDetected = false
 
 KoinFingerprinter.register(organizationId: "YOUR_ORG_ID", config: config)
 ```
 
-Every section exposes an `enabled` flag plus one boolean per field. Fields
-disabled via `FraudConfig` are omitted from the payload. When a field exists only
-on another platform (e.g. Android), the iOS SDK does not emit mock keys.
+Every section exposes an `enabled` flag plus one boolean per field. A field disabled
+via `FraudConfig` is sent as `null`; a disabled section is sent as `null` as a whole
+(see [Reading the payload](#reading-the-payload)). When a field exists only on another
+platform (e.g. Android), the iOS SDK does not emit mock keys.
 
 ### Reading the payload
 
+Every payload carries `schemaVersion: "2.0"`:
+
+```json
+{
+  "organizationId": "...",
+  "sessionId": "...",
+  "metrics": { },
+  "mobile": { },
+  "deviceInfo": { },
+  "sdkVersion": "...",
+  "schemaVersion": "2.0"
+}
+```
+
+- `metrics` keeps the per-section timing (`dispatchedAt`, `executionTime`).
+- `mobile.<section>.<field>` holds the data of the sections `accounts`,
+  `appCategoryCounts`, `application`, `behavioral`, `calendar`, `connectivity`,
+  `contacts`, `crossApplicationUniqueId`, `deviceId`, `environment`, `hardware`,
+  `integrity`, `localAuths`, `location`, `media`, `operativeSystem`, `permissions`
+  and `sensors`.
+- `deviceInfo.<field>` holds the device data (`name`, `model`, `hardwareName`,
+  `manufacturer`, `isTablet`, `deviceUptime`, `installedFontsCount`,
+  `webViewUserAgent`, `fontScale`), plus `deviceInfo.battery.*` and
+  `deviceInfo.screen.*`. `DeviceConfig` and `ScreenConfig` control these keys.
+
+The backend rejects (HTTP 400) a payload that mixes 1.0 and 2.0 names. All paths in
+this document are 2.0 paths.
+
 | What you see | Meaning |
 |---|---|
-| Key absent | The field or section is disabled in `FraudConfig`, or the field does not exist on iOS. In `contacts`, `calendar` and `media`, the counts are also absent when `permission` is not `GRANTED`. |
-| Key with `null` | The SDK could not read or classify the value on this device or run (the API failed, timed out, or the host did not grant what the field needs). |
-| `0`, `false`, `[]` | The SDK read the value and that is what it is. |
-| `permission: "DENIED"` | The host does not hold the authorization (denied, restricted, not determined, or the usage description is missing). The SDK never prompts. |
-| `permission: "ERROR"` | Reading the authorization status failed. |
+| Key absent | iOS cannot collect the field: `mobile.connectivity.mobileSignalStrength`, `deviceInfo.battery` temperature, voltage, health and type, `mobile.environment.ringerMode`, `mobile.contacts.contactsAddedLast30Days`. |
+| Key with `null` | The SDK could not read the value on this device or run (the API failed, timed out, or the host did not grant what the field needs), or the field is disabled in `FraudConfig`. |
+| Section with `null` | The section is disabled in `FraudConfig` (`enabled = false`), or its collection failed or timed out. |
+| `[]` | The list was collected and has no items (e.g. no touches in the window, no motion sensor). |
+| `0`, `false` | The SDK read the value and that is what it is. |
+
+`mobile.application` and `deviceInfo` are never `null` (the backend rejects sessions
+where they are). When their section is disabled, fails or times out, the object is
+still sent with all its keys `null` (for `deviceInfo`, missing screen data sets
+`deviceInfo.screen` to `null`). `mobile.sensors` is built from the `sensors` section
+plus `availableSensorNames` from the `hardware` section: it is `null` only when both
+are missing; otherwise the keys of the missing one are `null`.
 
 Fields that emit `null` when not captured:
 
 | Field | `null` when |
 |-------|-------------|
-| `connectivity.connectionType` | the network monitor did not answer in time, or the active interface is none of wifi, cellular and ethernet (`"none"` still means no connectivity) |
-| `connectivity.isSimPresent`, `simCount`, `isDualSimActive` | neither the telephony API nor the cellular path answered |
-| `hardware.cpuArchitecture` | `sysctl` failed (`"unknown"` still means an unmapped CPU type) |
-| `environment.installSource` | no provisioning profile and no receipt were found |
-| `crossApplicationUniqueId` | no Metal device is available |
-| `integrity.isDebuggerAttached` | `sysctl` failed |
-| `integrity.targetApps`, `quantityInstalledApps*` | none of the queried schemes is declared in `LSApplicationQueriesSchemes`, or on the simulator |
-| `sensors.accelerometerTemporal`, `gyroscopeTemporal`, `magnetometerTemporal` | the sensor is unavailable or no sample was captured yet |
-| `sensors.hasNfc` | reading the NFC availability failed (hosts without the NFC entitlement) |
-| `behavioral.touchPatterns`, `scrollPatterns`, `swipePatterns`, `interactionIntervals` | there was no event in the window |
+| `mobile.connectivity.networkType` | the network monitor did not answer in time, or the active interface is none of wifi, cellular and ethernet (`"none"` still means no connectivity) |
+| `mobile.connectivity.isSimPresent`, `simCount`, `isDualSimActive` | neither the telephony API nor the cellular path answered |
+| `mobile.hardware.cpuArchitecture` | `sysctl` failed (`"unknown"` still means an unmapped CPU type) |
+| `mobile.environment.installSource` | no provisioning profile and no receipt were found |
+| `mobile.crossApplicationUniqueId` | no Metal device is available |
+| `mobile.integrity.isDebuggerAttached` | `sysctl` failed |
+| `mobile.integrity.targetApps`, `mobile.appCategoryCounts.*` | none of the queried schemes is declared in `LSApplicationQueriesSchemes`, or on the simulator |
+| `mobile.sensors.accelerometerTemporal`, `gyroscopeTemporal`, `magnetometerTemporal` | the sensor is unavailable (`[]` when it is available but no sample was captured yet) |
+| `mobile.sensors.isHasNfc` | reading the NFC availability failed (hosts without the NFC entitlement) |
+| `mobile.contacts.*`, `mobile.calendar.*`, `mobile.media.*` counts | the host does not hold the authorization (see [Privacy-sensitive sections](#privacy-sensitive-sections)) |
+
+`mobile.integrity.suspiciousLibraries` and `mobile.integrity.jailbreakIndicators.suspiciousFiles`
+are `[]` when the scan finds nothing. The same applies to `mobile.behavioral.touchPatterns`,
+`scrollPatterns`, `swipePatterns` and `interactionIntervals` when there was no event in
+the window, and to `mobile.sensors.availableSensorNames` when the device has no motion
+sensor.
+
+#### Migrating from 1.9.0
+
+Payload keys that moved or were renamed (besides the `mobile.` / `deviceInfo.` prefix,
+and `device` / `screen` becoming `deviceInfo` / `deviceInfo.screen`):
+
+| 1.9.0 key | 2.0.0 key |
+|---|---|
+| `connectivity.connectionType` | `mobile.connectivity.networkType` |
+| `operativeSystem.locale` | `mobile.operativeSystem.languageCountryCode` |
+| `hardware.sensors` | `mobile.sensors.availableSensorNames` |
+| `hardware.gpsAvailable` | `mobile.hardware.isGpsAvailable` |
+| `sensors.hasNfc` | `mobile.sensors.isHasNfc` |
+| `integrity.thirdPartyKeyboardDetected` | `mobile.integrity.isThirdPartyKeyboardDetected` |
+| `integrity.jailbreakIndicators.cydiaAvailable`, `hasSuspiciousFiles`, `sandboxCompromised` | `mobile.integrity.jailbreakIndicators.isCydiaAvailable`, `isHasSuspiciousFiles`, `isSandboxCompromised` |
+| `integrity.quantityInstalledAppsFinance`, `quantityInstalledAppsShopping`, `quantityInstalledAppsGames` | `mobile.appCategoryCounts.finance`, `shopping`, `games` |
+| `permission` in `contacts`, `calendar`, `media`, `location` | Removed; see [`mobile.permissions`](#mobilepermissions) |
+
+`FraudConfig` flags were renamed with the keys, so integration code that uses the old
+names no longer compiles:
+
+| 1.9.0 flag | 2.0.0 flag |
+|---|---|
+| `OperativeSystemConfig.locale` | `OperativeSystemConfig.languageCountryCode` |
+| `HardwareConfig.sensors` | `HardwareConfig.availableSensorNames` |
+| `HardwareConfig.gpsAvailable` | `HardwareConfig.isGpsAvailable` |
+| `ConnectivityConfig.connectionType` | `ConnectivityConfig.networkType` |
+| `LocationConfig.isLocationPermissionsAlways` | `LocationConfig.isLocationPermissionAlways` |
+| `IntegrityConfig.thirdPartyKeyboardDetected` | `IntegrityConfig.isThirdPartyKeyboardDetected` |
+| `SensorsConfig.hasNfc` | `SensorsConfig.isHasNfc` |
+| `LocationConfig.permission`, `ContactsConfig.permission`, `CalendarConfig.permission`, `MediaConfig.permission` | Removed (no replacement) |
+
+`IntegrityConfig.targetApps` now controls only `mobile.integrity.targetApps`; the new
+`IntegrityConfig.appCategoryCounts` (default `true`) controls `mobile.appCategoryCounts`.
 
 ### Privacy-sensitive sections
 
@@ -209,49 +277,65 @@ UX, and the next `profile()` reflects it.
 
 | Field / section | Host requirement |
 |---|---|
-| `media` | `NSPhotoLibraryUsageDescription` |
-| `contacts` | `NSContactsUsageDescription` |
-| `calendar` (events) | `NSCalendarsFullAccessUsageDescription` (iOS 17+) and `NSCalendarsUsageDescription` (iOS 16 and earlier) |
-| `calendar` (reminders) | `NSRemindersFullAccessUsageDescription` (iOS 17+) and `NSRemindersUsageDescription` (iOS 16 and earlier) |
-| `location` (position) | `NSLocationWhenInUseUsageDescription` |
-| `location` (visit metrics) | `NSLocationAlwaysAndWhenInUseUsageDescription` and `Always` authorization (see below) |
-| `sensors.barometricPressure` | `NSMotionUsageDescription` and, on iOS 17.4+, the user's Motion & Fitness authorization |
-| `integrity.isDoNotDisturbEnabled` | Communication Notifications setup (see below) |
-| `integrity.targetApps`, `quantityInstalledApps*` | the queried schemes in `LSApplicationQueriesSchemes` (see below) |
-| `integrity.jailbreakIndicators.cydiaAvailable` | `cydia` in `LSApplicationQueriesSchemes` |
-| `connectivity.wifiSsid`, `wifiBssid` | the `com.apple.developer.networking.wifi-info` entitlement and location authorization |
-| `advertisingId` | `NSUserTrackingUsageDescription` and App Tracking Transparency authorization; otherwise iOS returns a zeroed identifier |
+| `mobile.media` | `NSPhotoLibraryUsageDescription` |
+| `mobile.contacts` | `NSContactsUsageDescription` |
+| `mobile.calendar` (events) | `NSCalendarsFullAccessUsageDescription` (iOS 17+) and `NSCalendarsUsageDescription` (iOS 16 and earlier) |
+| `mobile.calendar` (reminders) | `NSRemindersFullAccessUsageDescription` (iOS 17+) and `NSRemindersUsageDescription` (iOS 16 and earlier) |
+| `mobile.location` (position) | `NSLocationWhenInUseUsageDescription` |
+| `mobile.location` (visit metrics) | `NSLocationAlwaysAndWhenInUseUsageDescription` and `Always` authorization (see below) |
+| `mobile.sensors.barometricPressure` | `NSMotionUsageDescription` and, on iOS 17.4+, the user's Motion & Fitness authorization |
+| `mobile.integrity.isDoNotDisturbEnabled` | Communication Notifications setup (see below) |
+| `mobile.integrity.targetApps`, `mobile.appCategoryCounts.*` | the queried schemes in `LSApplicationQueriesSchemes` (see below) |
+| `mobile.integrity.jailbreakIndicators.isCydiaAvailable` | `cydia` in `LSApplicationQueriesSchemes` |
+| `mobile.connectivity.wifiSsid`, `wifiBssid` | the `com.apple.developer.networking.wifi-info` entitlement and location authorization |
+| `mobile.application.advertisingId` | `NSUserTrackingUsageDescription` and App Tracking Transparency authorization; otherwise iOS returns a zeroed identifier |
 
-#### `permission` in `contacts`, `calendar`, `media` and `location`
+#### `mobile.permissions`
 
-Since 1.9.0 these sections carry `permission` (`"GRANTED"`, `"DENIED"` or `"ERROR"`),
-read without prompting and controlled by the `permission` flag of each config
-(default `true`; `false` omits the key).
+Since 2.0.0 the authorization status is reported only in `mobile.permissions`, read
+without prompting. It is sent with exactly these eleven keys, each `"GRANTED"` or
+`"NOT_GRANTED"`. It has no `FraudConfig` flag: disabling a section does not remove its
+key. Like any other section, `mobile.permissions` is `null` only when its collection
+fails or times out.
 
-- **`contacts`, `calendar`, `media`:** when the value is not `GRANTED`, the count keys
-  are omitted. In `calendar`, `permission` describes the events axis only;
-  `eventsRemindersCount` is independent. iOS 17 `.fullAccess` and iOS 18 `.limited`
-  are `GRANTED` (limited counts reflect the authorized subset).
-- **`location`:** `Always` and `When In Use` are `GRANTED`; use
-  `isLocationPermissionsAlways` to tell them apart. A non-`GRANTED` value does **not**
-  omit the other `location` keys, which stay `null` when they cannot be read. This
-  replaces `metrics.connectivity.extraData.locationServices`, removed in 1.9.0.
+| Key | Value |
+|---|---|
+| `accounts`, `application`, `behavioral`, `connectivity`, `hardware`, `integrity`, `screen`, `sensors` | Always `GRANTED`: no user permission gates these sections on iOS |
+| `calendar` | Events authorization (iOS 17 `.fullAccess` or `.authorized`). `.writeOnly` is `NOT_GRANTED` |
+| `media` | Photo library authorization (`.authorized` or `.limited`) |
+| `location` | App location authorization (`Always` or `When In Use`) |
+
+A missing usage description, a denied or undetermined status, or a failure reading it
+is `NOT_GRANTED`. There is no `contacts` key.
+
+The sections themselves no longer carry a `permission` key:
+
+- **`mobile.contacts`, `mobile.calendar`, `mobile.media`:** without granted access
+  (status not granted, usage description missing, or reading the status failed) every
+  count is `null`. iOS 17 `.fullAccess` and iOS 18 `.limited` count as granted
+  (limited counts reflect the authorized subset). In `calendar`, the events
+  authorization decides `eventsCount`, `eventsNext30Days` and `eventsWithLocation`;
+  `eventsRemindersCount` follows the reminders authorization only.
+- **`mobile.location`:** the fields that cannot be read stay `null` (for example, the
+  coordinates without authorization) without dropping the other keys. Use
+  `mobile.location.isLocationPermissionAlways` to tell `Always` from `When In Use`.
 
 #### `location` — visit metrics
 
-`locationVisitsLast7Days`, `frequentLocationsCount` and `avgDailyMovementKm` come
-from the SDK's own visit history (`CLLocationManager.startMonitoringVisits()`). They
-require `Always` authorization, both location usage descriptions, and
-`register(...)` called early in `application(_:didFinishLaunchingWithOptions:)`. No
-background mode is needed. The values stay `null` until the monitor has run for at
-least 24 hours and then cover a rolling 7-day window, so a high `null` rate is
-expected.
+`mobile.location.locationVisitsLast7Days`, `frequentLocationsCount` and
+`avgDailyMovementKm` come from the SDK's own visit history
+(`CLLocationManager.startMonitoringVisits()`). They require `Always` authorization,
+both location usage descriptions, and `register(...)` called early in
+`application(_:didFinishLaunchingWithOptions:)`. No background mode is needed. The
+values stay `null` until the monitor has run for at least 24 hours and then cover a
+rolling 7-day window, so a high `null` rate is expected.
 
 #### `sensors` — temporal series
 
-`accelerometerTemporal`, `gyroscopeTemporal` and `magnetometerTemporal` carry up to
-5 samples `{x, y, z}`, oldest first, at least 50 ms apart, rounded half-up to 3
-decimal places (same contract as the Android SDK).
+`mobile.sensors.accelerometerTemporal`, `gyroscopeTemporal` and `magnetometerTemporal`
+carry up to 5 samples `{x, y, z}`, oldest first, at least 50 ms apart, rounded half-up
+to 3 decimal places (same contract as the Android SDK). A disabled flag or an
+unavailable axis sends `null`; an available axis with no sample yet sends `[]`.
 
 #### App Review considerations
 
@@ -266,9 +350,9 @@ The framework ships a `PrivacyInfo.xcprivacy`, which Xcode merges into your app'
 privacy report for CocoaPods, SPM and manual integration. It declares the
 `UserDefaults` (`CA92.1`) and `FileTimestamp` (`C617.1`) required-reason APIs.
 
-`device.deviceUptime`, `hardware.totalStorage` / `availableStorage` and
-`integrity.thirdPartyKeyboardDetected` read required-reason APIs (system boot time,
-disk space, active keyboards) that are not declared in 1.9.0 and may trigger an
+`deviceInfo.deviceUptime`, `mobile.hardware.totalStorage` / `availableStorage` and
+`mobile.integrity.isThirdPartyKeyboardDetected` read required-reason APIs (system boot
+time, disk space, active keyboards) that are not declared in 2.0.0 and may trigger an
 `ITMS-91053` warning on upload. To avoid it, turn those flags off:
 
 ```swift
@@ -276,17 +360,17 @@ var config = FraudConfig()
 config.device.deviceUptime = false
 config.hardware.totalStorage = false
 config.hardware.availableStorage = false
-config.integrity.thirdPartyKeyboardDetected = false
+config.integrity.isThirdPartyKeyboardDetected = false
 ```
 
 Your App Privacy answers in App Store Connect remain your responsibility, since only
 your app knows which sections it enables.
 
-### Payload · `integrity`
+### Payload · `mobile.integrity`
 
 #### `targetApps` signal (installed-apps list)
 
-**What it is.** Optional signal at `integrity.targetApps` that reports which
+**What it is.** Optional signal at `mobile.integrity.targetApps` that reports which
 applications from a **curated list of URL schemes** respond to
 `UIApplication.shared.canOpenURL`. The signal returns the schemes that match,
 in the configured order. On the **simulator** the SDK emits `null` — the query
@@ -300,12 +384,15 @@ schemes** (e.g. `whatsapp`, `instagram`, `nu-branch`). The SDK ships with a
 curated default validated on a physical device; you can override it with
 your own list when needed.
 
+The same query feeds `mobile.appCategoryCounts` (`finance`, `shopping`, `games`).
+With a custom `targetAppsSchemes` list the three counts are always `0`.
+
 **Host-app prerequisites.** For the signal to work, the app embedding the
 SDK must:
 
 1. Declare **every desired scheme** inside `LSApplicationQueriesSchemes` in
    the host app's `Info.plist`. Declaring none of them makes `targetApps` and the
-   three `quantityInstalledApps*` keys come out `null`; declaring only part of the
+   three `mobile.appCategoryCounts` keys come out `null`; declaring only part of the
    list silently **undercounts**.
 2. Respect Apple's **~50-entry limit** on `LSApplicationQueriesSchemes` —
    that budget is shared between the SDK's schemes and the host app's own.
@@ -330,12 +417,15 @@ br.gov.caixa.caixaloterias, br.gov.caixa.fgm, serasaapp, tp
 **How to configure on the SDK.** The signal is toggleable via
 `IntegrityConfig.targetApps` (defaults to `true`), and the list of queried
 schemes via `IntegrityConfig.targetAppsSchemes`. When `targetAppsSchemes` is
-`nil` or empty, the SDK uses its built-in curated default of **42 schemes**. To
+`nil` or empty, the SDK uses its built-in curated default of **42 schemes**. The
+category counts are toggled independently via `IntegrityConfig.appCategoryCounts`
+(defaults to `true`; `false` sends `mobile.appCategoryCounts` as `null`). To
 customize:
 
 ```swift
 var config = FraudConfig()
 config.integrity.targetApps = true
+config.integrity.appCategoryCounts = true
 // nil or [] keeps the SDK's 42 default schemes; pass an array to override:
 config.integrity.targetAppsSchemes = ["whatsapp", "instagram", "my-custom-app"]
 
@@ -344,14 +434,13 @@ KoinFingerprinter.register(organizationId: "YOUR_ORG_ID", config: config)
 
 #### `isDoNotDisturbEnabled` signal (Focus Status)
 
-**What it is.** Optional signal at `integrity.isDoNotDisturbEnabled` that
+**What it is.** Optional signal at `mobile.integrity.isDoNotDisturbEnabled` that
 reports whether the user has a Focus mode (Do Not Disturb, Work, Sleep,
-etc.) active. Type: `Bool | null`. Read via Apple's `INFocusStatusCenter`
-(iOS 15+).
+etc.) active. Type: `Bool | null`. Read via Apple's `INFocusStatusCenter`.
 
 **Host-app prerequisites.** Apple restricts this API to **communication
-apps**. Without the full setup below the signal is `null` (status not authorized,
-or iOS 14) or a constant `false` (status authorized but no Intent Extension) — by
+apps**. Without the full setup below the signal is `null` (status not authorized)
+or a constant `false` (status authorized but no Intent Extension) — by
 design, not a bug. To receive real values the host must:
 
 1. Enable **Communication Notifications** capability on its App ID
@@ -372,8 +461,8 @@ for the full step-by-step.
 
 **How to configure on the SDK.** The signal is toggleable via
 `IntegrityConfig.isDoNotDisturbEnabled` (defaults to `true`). When `false`,
-the key is omitted from the payload. Hosts that will not adopt the setup above
-can turn it off to avoid sending `null` on every payload. The SDK never calls
+the key is sent as `null` and the SDK skips reading the Focus status. Hosts that
+will not adopt the setup above can turn it off. The SDK never calls
 `requestAuthorization` on its own — that responsibility lives on the host.
 
 ```swift
@@ -382,11 +471,12 @@ config.integrity.isDoNotDisturbEnabled = false
 KoinFingerprinter.register(organizationId: "YOUR_ORG_ID", config: config)
 ```
 
-#### `thirdPartyKeyboardDetected` — precise signal (optional)
+#### `isThirdPartyKeyboardDetected` — precise signal (optional)
 
-iOS exposes no API to list installed keyboards, so the field is a heuristic by
-default. To make it precise, forward the host's extension-point callback; the SDK
-always allows the extension and only records it:
+iOS exposes no API to list installed keyboards, so
+`mobile.integrity.isThirdPartyKeyboardDetected` is a heuristic by default. To make it
+precise, forward the host's extension-point callback; the SDK always allows the
+extension and only records it:
 
 ```swift
 func application(_ application: UIApplication,
@@ -395,21 +485,24 @@ func application(_ application: UIApplication,
 }
 ```
 
-### Payload · `behavioral` — typing
+### Payload · `mobile.behavioral` — typing
 
-`typingCadence` and `typingSpeed` capture typing **timing only — never the content**,
-from `UITextField`, `UITextView` and other `UIKeyInput` hosts. Typing inside a
-`WKWebView` is not captured. Both are `null` until at least two events occur.
+`mobile.behavioral.typingCadence` and `typingSpeed` capture typing **timing only —
+never the content**, from `UITextField`, `UITextView` and other `UIKeyInput` hosts.
+Typing inside a `WKWebView` is not captured. Both are `null` until at least two events
+occur.
 
 ## Troubleshooting
 
 | Symptom | Likely cause |
 |---|---|
-| SPM fails to resolve the package | A version earlier than 1.9.0 is selected. Use `1.9.0` or later. |
-| CocoaPods build fails on Xcode 27 with a deployment target error | Add the `post_install` snippet from [Requirements](#requirements). |
+| SPM fails to resolve the package | A version earlier than 1.9.0 is selected. SPM needs 1.9.0 or later; the current version is `2.0.0`. |
+| SPM keeps resolving a 1.x version | The rule is **Up to Next Major** from `1.9.0`, which excludes 2.0.0. Start the rule at `2.0.0`. |
+| `pod install` or the build fails with a minimum deployment target error | The app targets iOS 14. 2.0.0 requires iOS 15.0. |
+| `FraudConfig` code stops compiling after upgrading | Flags were renamed or removed in 2.0.0. See [Migrating from 1.9.0](#migrating-from-190). |
 | App crashes at launch with *Library not loaded: KoinFingerprint* (manual install) | The framework is not set to *Embed & Sign*. |
-| `targetApps` / `quantityInstalledApps*` always `null` | No queried scheme declared in `LSApplicationQueriesSchemes`, or running on the simulator. |
-| `contacts`, `calendar` or `media` show `permission: "DENIED"` | The usage description is missing, or the host has not requested / been granted access. |
-| `location` coordinates `null` with `permission: "GRANTED"` | Access was granted after `register()`; the position appears from the next launch. |
-| Nothing is sent | `register` was not called before `profile`. |
+| `mobile.integrity.targetApps` / `mobile.appCategoryCounts.*` always `null` | No queried scheme declared in `LSApplicationQueriesSchemes`, or running on the simulator. |
+| `mobile.contacts`, `mobile.calendar` or `mobile.media` counts always `null` | The usage description is missing, or the host has not requested / been granted access (`mobile.permissions` shows `NOT_GRANTED` for `calendar` and `media`). |
+| `mobile.location` coordinates `null` with `mobile.permissions.location: "GRANTED"` | Access was granted after `register()`; the position appears from the next launch. |
+| Nothing is sent | `register` was not called before `profile`, or the custom `sessionId` is blank. |
 | Sessions are not found in production | The production URL was not passed in `register`; without it, payloads go to the sandbox endpoint. |
