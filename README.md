@@ -20,12 +20,20 @@ public API** (renamed `FraudConfig` flags, iOS 15.0 minimum); read it before upg
 ## Installation
 
 ### CocoaPods
-KoinAntifraud is available through [CocoaPods](https://cocoapods.org/pods/KoinAntifraud). To install it, simply add the following line to your Podfile:
+
+CocoaPods trunk [stopped accepting new versions](https://blog.cocoapods.org/CocoaPods-Specs-Repo/)
+on December 2, 2026, so 2.0.0 and later are not on trunk. Install them from this
+repository by adding the following line to your Podfile:
+
 ```ruby
-    pod 'KoinAntifraud'
+pod 'KoinAntifraud', :git => 'https://github.com/koinlatam/ios-sdk.git', :tag => '2.0.0'
 ```
-Latest versions can be found [here](https://github.com/koinlatam/ios-sdk/releases).
-Note: If you want to learn more about CocoaPods for dependency management, check out their [Using CocoaPods](https://guides.cocoapods.org/using/using-cocoapods.html) guide.
+
+To upgrade, change the `:tag` to the new version. Versions are listed on the
+[releases page](https://github.com/koinlatam/ios-sdk/releases). Versions up to 1.9.0
+are still on trunk (`pod 'KoinAntifraud', '~> 1.9'`).
+If you want to learn more about CocoaPods for dependency management, check out their
+[Using CocoaPods](https://guides.cocoapods.org/using/using-cocoapods.html) guide.
 
 ### Swift Package Manager
 
@@ -498,6 +506,7 @@ occur.
 |---|---|
 | SPM fails to resolve the package | A version earlier than 1.9.0 is selected. SPM needs 1.9.0 or later; the current version is `2.0.0`. |
 | SPM keeps resolving a 1.x version | The rule is **Up to Next Major** from `1.9.0`, which excludes 2.0.0. Start the rule at `2.0.0`. |
+| `pod install` fails with *None of your spec sources contain a spec satisfying the dependency: `KoinAntifraud (~> 2.0)`* | 2.0.0 is not on CocoaPods trunk. Use the `:git` / `:tag` line from [CocoaPods](#cocoapods). |
 | `pod install` or the build fails with a minimum deployment target error | The app targets iOS 14. 2.0.0 requires iOS 15.0. |
 | `FraudConfig` code stops compiling after upgrading | Flags were renamed or removed in 2.0.0. See [Migrating from 1.9.0](#migrating-from-190). |
 | App crashes at launch with *Library not loaded: KoinFingerprint* (manual install) | The framework is not set to *Embed & Sign*. |
