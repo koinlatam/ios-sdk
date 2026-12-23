@@ -1,7 +1,9 @@
 # ios-sdk
 Koin's iOS SDK for Mobile Fingerprinting
 
-> **Migrating from `KoinFingerprint`?** Update the pod name in your Podfile to `pod 'KoinAntifraud'`. Your existing Swift code keeps working as is.
+> **Migrating from the `KoinFingerprint` pod?** Replace it with the `KoinAntifraud` line
+> from [CocoaPods](#cocoapods). The Swift module is still `KoinFingerprint`, so your
+> `import KoinFingerprint` does not change.
 
 See the [CHANGELOG](CHANGELOG.md) for what changed in each version. **2.0.0 changes
 the payload contract** (`schemaVersion` 2.0, with keys moved and renamed) **and the
@@ -10,12 +12,14 @@ public API** (renamed `FraudConfig` flags, iOS 15.0 minimum); read it before upg
 ## Requirements
 
 - iOS 15.0 or later.
-- Swift 5.5 or later. Swift Package Manager needs Swift tools 5.9 (Xcode 15 or later).
-- App Store uploads require Xcode 26 or later (Apple rule).
+- Xcode 26 or later. The framework is built with Xcode 26 and tested on Xcode 26.2 and
+  27; earlier Xcode versions are not supported. App Store uploads also require Xcode 26
+  (Apple rule).
 
-> **Upgrading from 1.9.0 with CocoaPods?** The `post_install` snippet that forced
-> `IPHONEOS_DEPLOYMENT_TARGET = 15.0` on Xcode 27 is no longer needed and can be
-> removed from your `Podfile`.
+> **Upgrading from 1.9.0 with CocoaPods?** 2.0.0 is not on CocoaPods trunk: replace
+> `pod 'KoinAntifraud'` with the `:git` / `:tag` line from [CocoaPods](#cocoapods). The
+> `post_install` snippet that forced `IPHONEOS_DEPLOYMENT_TARGET = 15.0` on Xcode 27 is
+> no longer needed and can be removed from your `Podfile`.
 
 ## Installation
 
@@ -63,8 +67,7 @@ Equivalent `Package.swift` dependency:
 ```
 
 ### Manually
-- Get the latest release from [here](https://github.com/koinlatam/ios-sdk/releases).
-- Open the folder location of downloaded `KoinFingerprint-xcframework.zip` and unzip it.
+- Download `KoinFingerprint-xcframework.zip` from the [releases page](https://github.com/koinlatam/ios-sdk/releases) and unzip it.
 - Drag the `KoinFingerprint.xcframework` into the Project Navigator of your Xcode project.
 - When prompted with the options for adding files:
   Make sure that `Copy items if needed` is checked, as well as the target you want to add the library to.
