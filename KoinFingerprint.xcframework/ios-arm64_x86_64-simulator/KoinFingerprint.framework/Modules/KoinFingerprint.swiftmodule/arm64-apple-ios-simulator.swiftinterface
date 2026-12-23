@@ -1,6 +1,6 @@
 // swift-interface-format-version: 1.0
 // swift-compiler-version: Apple Swift version 6.2.3 effective-5.10 (swiftlang-6.2.3.3.21 clang-1700.6.3.2)
-// swift-module-flags: -target arm64-apple-ios14.0-simulator -enable-objc-interop -enable-library-evolution -swift-version 5 -enforce-exclusivity=checked -O -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -module-name KoinFingerprint
+// swift-module-flags: -target arm64-apple-ios15.0-simulator -enable-objc-interop -enable-library-evolution -swift-version 5 -enforce-exclusivity=checked -O -enable-experimental-feature DebugDescriptionMacro -enable-bare-slash-regex -module-name KoinFingerprint
 // swift-module-flags-ignorable: -no-verify-emitted-module-interface -formal-cxx-interoperability-mode=off -interface-compiler-version 6.2.3
 import AVFoundation
 import AdSupport
@@ -108,9 +108,9 @@ public struct OperativeSystemConfig {
   public var preferredLanguages: Swift.Bool
   public var systemLanguageCount: Swift.Bool
   public var languageCode: Swift.Bool
-  public var locale: Swift.Bool
+  public var languageCountryCode: Swift.Bool
   public var kernel: Swift.Bool
-  public init(enabled: Swift.Bool = true, name: Swift.Bool = true, version: Swift.Bool = true, build: Swift.Bool = true, fingerprint: Swift.Bool = true, timeZone: Swift.Bool = true, preferredLanguages: Swift.Bool = true, systemLanguageCount: Swift.Bool = true, languageCode: Swift.Bool = true, locale: Swift.Bool = true, kernel: Swift.Bool = true)
+  public init(enabled: Swift.Bool = true, name: Swift.Bool = true, version: Swift.Bool = true, build: Swift.Bool = true, fingerprint: Swift.Bool = true, timeZone: Swift.Bool = true, preferredLanguages: Swift.Bool = true, systemLanguageCount: Swift.Bool = true, languageCode: Swift.Bool = true, languageCountryCode: Swift.Bool = true, kernel: Swift.Bool = true)
 }
 public struct ApplicationConfig {
   public var enabled: Swift.Bool
@@ -139,12 +139,12 @@ public struct DeviceConfig {
 public struct HardwareConfig {
   public var enabled: Swift.Bool
   public var cpuCores: Swift.Bool
-  public var sensors: Swift.Bool
+  public var availableSensorNames: Swift.Bool
   public var gpuName: Swift.Bool
   public var registryID: Swift.Bool
   public var cpuArchitecture: Swift.Bool
   public var boardName: Swift.Bool
-  public var gpsAvailable: Swift.Bool
+  public var isGpsAvailable: Swift.Bool
   public var totalStorage: Swift.Bool
   public var availableStorage: Swift.Bool
   public var totalRam: Swift.Bool
@@ -153,7 +153,7 @@ public struct HardwareConfig {
   public var cameraCount: Swift.Bool
   public var isFrontCameraAvailable: Swift.Bool
   public var isBackCameraAvailable: Swift.Bool
-  public init(enabled: Swift.Bool = true, cpuCores: Swift.Bool = true, sensors: Swift.Bool = true, gpuName: Swift.Bool = true, registryID: Swift.Bool = true, cpuArchitecture: Swift.Bool = true, boardName: Swift.Bool = true, gpsAvailable: Swift.Bool = true, totalStorage: Swift.Bool = true, availableStorage: Swift.Bool = true, totalRam: Swift.Bool = true, memoryPressure: Swift.Bool = true, availableRam: Swift.Bool = true, cameraCount: Swift.Bool = true, isFrontCameraAvailable: Swift.Bool = true, isBackCameraAvailable: Swift.Bool = true)
+  public init(enabled: Swift.Bool = true, cpuCores: Swift.Bool = true, availableSensorNames: Swift.Bool = true, gpuName: Swift.Bool = true, registryID: Swift.Bool = true, cpuArchitecture: Swift.Bool = true, boardName: Swift.Bool = true, isGpsAvailable: Swift.Bool = true, totalStorage: Swift.Bool = true, availableStorage: Swift.Bool = true, totalRam: Swift.Bool = true, memoryPressure: Swift.Bool = true, availableRam: Swift.Bool = true, cameraCount: Swift.Bool = true, isFrontCameraAvailable: Swift.Bool = true, isBackCameraAvailable: Swift.Bool = true)
 }
 public struct ScreenConfig {
   public var enabled: Swift.Bool
@@ -168,7 +168,7 @@ public struct ScreenConfig {
 public struct ConnectivityConfig {
   public var enabled: Swift.Bool
   public var ipAddresses: Swift.Bool
-  public var connectionType: Swift.Bool
+  public var networkType: Swift.Bool
   public var simPresent: Swift.Bool
   public var simCount: Swift.Bool
   public var isDualSimActive: Swift.Bool
@@ -176,7 +176,7 @@ public struct ConnectivityConfig {
   public var carrierCountry: Swift.Bool
   public var wifiSsid: Swift.Bool
   public var wifiBssid: Swift.Bool
-  public init(enabled: Swift.Bool = true, ipAddresses: Swift.Bool = true, connectionType: Swift.Bool = true, simPresent: Swift.Bool = true, simCount: Swift.Bool = true, isDualSimActive: Swift.Bool = true, carrierName: Swift.Bool = true, carrierCountry: Swift.Bool = true, wifiSsid: Swift.Bool = true, wifiBssid: Swift.Bool = true)
+  public init(enabled: Swift.Bool = true, ipAddresses: Swift.Bool = true, networkType: Swift.Bool = true, simPresent: Swift.Bool = true, simCount: Swift.Bool = true, isDualSimActive: Swift.Bool = true, carrierName: Swift.Bool = true, carrierCountry: Swift.Bool = true, wifiSsid: Swift.Bool = true, wifiBssid: Swift.Bool = true)
 }
 public struct LocationConfig {
   public var enabled: Swift.Bool
@@ -189,9 +189,8 @@ public struct LocationConfig {
   public var locationVisitsLast7Days: Swift.Bool
   public var frequentLocationsCount: Swift.Bool
   public var avgDailyMovementKm: Swift.Bool
-  public var isLocationPermissionsAlways: Swift.Bool
-  public var permission: Swift.Bool
-  public init(enabled: Swift.Bool = true, permission: Swift.Bool = true, latitude: Swift.Bool = true, longitude: Swift.Bool = true, locationAccuracy: Swift.Bool = true, locationSpoofed: Swift.Bool = true, locationProvider: Swift.Bool = true, isGpsEnabled: Swift.Bool = true, locationVisitsLast7Days: Swift.Bool = true, frequentLocationsCount: Swift.Bool = true, avgDailyMovementKm: Swift.Bool = true, isLocationPermissionsAlways: Swift.Bool = true)
+  public var isLocationPermissionAlways: Swift.Bool
+  public init(enabled: Swift.Bool = true, latitude: Swift.Bool = true, longitude: Swift.Bool = true, locationAccuracy: Swift.Bool = true, locationSpoofed: Swift.Bool = true, locationProvider: Swift.Bool = true, isGpsEnabled: Swift.Bool = true, locationVisitsLast7Days: Swift.Bool = true, frequentLocationsCount: Swift.Bool = true, avgDailyMovementKm: Swift.Bool = true, isLocationPermissionAlways: Swift.Bool = true)
 }
 public struct EnvironmentConfig {
   public var enabled: Swift.Bool
@@ -218,12 +217,13 @@ public struct IntegrityConfig {
   public var isProxyConfigured: Swift.Bool
   public var isHooksDetected: Swift.Bool
   public var targetApps: Swift.Bool
+  public var appCategoryCounts: Swift.Bool
   public var isDoNotDisturbEnabled: Swift.Bool
-  public var thirdPartyKeyboardDetected: Swift.Bool
+  public var isThirdPartyKeyboardDetected: Swift.Bool
   public var binaryIntegrity: Swift.Bool
   public var targetAppsSchemes: [Swift.String]?
   #if compiler(>=5.3) && $NonescapableTypes
-  public init(enabled: Swift.Bool = true, isDebuggerAttached: Swift.Bool = true, suspiciousLibraries: Swift.Bool = true, jailbreakIndicators: Swift.Bool = true, isVpnActive: Swift.Bool = true, isProxyConfigured: Swift.Bool = true, isHooksDetected: Swift.Bool = true, targetApps: Swift.Bool = true, isDoNotDisturbEnabled: Swift.Bool = true, thirdPartyKeyboardDetected: Swift.Bool = true, binaryIntegrity: Swift.Bool = true, targetAppsSchemes: [Swift.String]? = [])
+  public init(enabled: Swift.Bool = true, isDebuggerAttached: Swift.Bool = true, suspiciousLibraries: Swift.Bool = true, jailbreakIndicators: Swift.Bool = true, isVpnActive: Swift.Bool = true, isProxyConfigured: Swift.Bool = true, isHooksDetected: Swift.Bool = true, targetApps: Swift.Bool = true, appCategoryCounts: Swift.Bool = true, isDoNotDisturbEnabled: Swift.Bool = true, isThirdPartyKeyboardDetected: Swift.Bool = true, binaryIntegrity: Swift.Bool = true, targetAppsSchemes: [Swift.String]? = [])
   #endif
 }
 public struct BehavioralConfig {
@@ -257,7 +257,7 @@ public struct SensorsConfig {
   public var isMagnetometerAvailable: Swift.Bool
   public var isProximitySensorAvailable: Swift.Bool
   public var isBarometerAvailable: Swift.Bool
-  public var hasNfc: Swift.Bool
+  public var isHasNfc: Swift.Bool
   public var accelerometerData: Swift.Bool
   public var gyroscopeData: Swift.Bool
   public var magnetometerData: Swift.Bool
@@ -267,7 +267,7 @@ public struct SensorsConfig {
   public var isDeviceHeldNaturally: Swift.Bool
   public var physicalActivityType: Swift.Bool
   public var barometricPressure: Swift.Bool
-  public init(enabled: Swift.Bool = true, isAccelerometerAvailable: Swift.Bool = true, isGyroscopeAvailable: Swift.Bool = true, isMagnetometerAvailable: Swift.Bool = true, isProximitySensorAvailable: Swift.Bool = true, isBarometerAvailable: Swift.Bool = true, hasNfc: Swift.Bool = true, accelerometerData: Swift.Bool = true, gyroscopeData: Swift.Bool = true, magnetometerData: Swift.Bool = true, accelerometerTemporal: Swift.Bool = true, gyroscopeTemporal: Swift.Bool = true, magnetometerTemporal: Swift.Bool = true, isDeviceHeldNaturally: Swift.Bool = true, physicalActivityType: Swift.Bool = true, barometricPressure: Swift.Bool = true)
+  public init(enabled: Swift.Bool = true, isAccelerometerAvailable: Swift.Bool = true, isGyroscopeAvailable: Swift.Bool = true, isMagnetometerAvailable: Swift.Bool = true, isProximitySensorAvailable: Swift.Bool = true, isBarometerAvailable: Swift.Bool = true, isHasNfc: Swift.Bool = true, accelerometerData: Swift.Bool = true, gyroscopeData: Swift.Bool = true, magnetometerData: Swift.Bool = true, accelerometerTemporal: Swift.Bool = true, gyroscopeTemporal: Swift.Bool = true, magnetometerTemporal: Swift.Bool = true, isDeviceHeldNaturally: Swift.Bool = true, physicalActivityType: Swift.Bool = true, barometricPressure: Swift.Bool = true)
 }
 public struct AccountsConfig {
   public var enabled: Swift.Bool
@@ -276,29 +276,26 @@ public struct AccountsConfig {
 }
 public struct ContactsConfig {
   public var enabled: Swift.Bool
-  public var permission: Swift.Bool
   public var contactsCount: Swift.Bool
   public var contactsWithEmail: Swift.Bool
   public var contactsWithPhoto: Swift.Bool
-  public init(enabled: Swift.Bool = true, permission: Swift.Bool = true, contactsCount: Swift.Bool = true, contactsWithEmail: Swift.Bool = true, contactsWithPhoto: Swift.Bool = true)
+  public init(enabled: Swift.Bool = true, contactsCount: Swift.Bool = true, contactsWithEmail: Swift.Bool = true, contactsWithPhoto: Swift.Bool = true)
 }
 public struct CalendarConfig {
   public var enabled: Swift.Bool
-  public var permission: Swift.Bool
   public var eventsCount: Swift.Bool
   public var eventsNext30Days: Swift.Bool
   public var eventsWithLocation: Swift.Bool
   public var eventsRemindersCount: Swift.Bool
-  public init(enabled: Swift.Bool = true, permission: Swift.Bool = true, eventsCount: Swift.Bool = true, eventsNext30Days: Swift.Bool = true, eventsWithLocation: Swift.Bool = true, eventsRemindersCount: Swift.Bool = true)
+  public init(enabled: Swift.Bool = true, eventsCount: Swift.Bool = true, eventsNext30Days: Swift.Bool = true, eventsWithLocation: Swift.Bool = true, eventsRemindersCount: Swift.Bool = true)
 }
 public struct MediaConfig {
   public var enabled: Swift.Bool
-  public var permission: Swift.Bool
   public var photosCount: Swift.Bool
   public var photosLast30Days: Swift.Bool
   public var screenshotsCount: Swift.Bool
   public var videosCount: Swift.Bool
-  public init(enabled: Swift.Bool = true, permission: Swift.Bool = true, photosCount: Swift.Bool = true, photosLast30Days: Swift.Bool = true, screenshotsCount: Swift.Bool = true, videosCount: Swift.Bool = true)
+  public init(enabled: Swift.Bool = true, photosCount: Swift.Bool = true, photosLast30Days: Swift.Bool = true, screenshotsCount: Swift.Bool = true, videosCount: Swift.Bool = true)
 }
 extension KoinFingerprint.CriticalityLevel : Swift.Equatable {}
 extension KoinFingerprint.CriticalityLevel : Swift.Hashable {}
